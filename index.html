@@ -680,9 +680,12 @@ drawChips();render();updBar();
 <script>
 if("serviceWorker" in navigator){
   const hadCtl=!!navigator.serviceWorker.controller;
+  try{if(sessionStorage.getItem("ssw-upd")){sessionStorage.removeItem("ssw-upd");setTimeout(()=>typeof toast==="function"&&toast("最新のデータに更新しました"),300);}}catch(_){}
   navigator.serviceWorker.register("sw.js").then(r=>{
     navigator.serviceWorker.addEventListener("message",e=>{
-      if(e.data==="ready"&&typeof toast==="function")toast(hadCtl?"最新のデータに更新しました":"圏外でも使えるようになりました");
+      if(e.data!=="ready")return;
+      if(hadCtl){try{sessionStorage.setItem("ssw-upd","1");}catch(_){}location.reload();}
+      else if(typeof toast==="function")toast("圏外でも使えるようになりました");
     });
   }).catch(()=>{});
 }
