@@ -453,7 +453,7 @@ function render(){
           <div class="drow"><span class="dv"><span class="dk">JANコード</span>${hl(d.jan,1)}</span><button type="button" class="copy" data-d="jan">コピー</button></div>
           <div class="drow"><span class="dv"><span class="dk">GTINコード</span>${hl(d.gtin,1)}</span><button type="button" class="copy" data-d="gtin">コピー</button></div>
           <div class="drow"><span class="dv"><span class="dk">医療機器届出番号</span>${esc(d.todoke)}<small>販売名：${esc(d.hanbai)}</small><small>一般医療機器（クラスⅠ）</small></span><button type="button" class="copy" data-d="todoke">コピー</button></div>
-          <div class="drow"><span class="dv"><span class="dk">納品状態</span>未滅菌${d.su?"（単回使用）":""}${d.su?`<small>使用前に滅菌すること（社内確認）</small><small>1回使用したら廃棄（再使用禁止・添付文書記載）</small>`:`<small>使用前に洗浄・滅菌すること（添付文書記載）</small><small>蒸気滅菌：重力置換式 121℃ 30分／真空脱気式 132℃ 4分・134℃ 3分（乾燥30分以上）</small>`}</span></div>
+          <div class="drow"><span class="dv"><span class="dk">納品状態</span>未滅菌${d.su?"（単回使用）":""}${d.su?`<small>使用前に滅菌すること（社内資料）</small><small>蒸気滅菌：重力置換式 121℃ 30分／真空脱気式 132℃ 4分・134℃ 3分（乾燥30分以上）</small><small>1回使用したら廃棄（再使用禁止・添付文書記載）</small>`:`<small>使用前に洗浄・滅菌すること（添付文書記載）</small><small>蒸気滅菌：重力置換式 121℃ 30分／真空脱気式 132℃ 4分・134℃ 3分（乾燥30分以上）</small>`}<small>乾燥時間は、インスツルメントの容量や性質によっても異なります。</small></span></div>
           ${guideHTML(d)}
           ${shankHTML(d)}
         </div>
