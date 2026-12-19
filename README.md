@@ -1,4 +1,3 @@
 SSホワイト製品検索（圏外対応のホーム画面アプリ）
 
-hf/ : HF製品検索（圏外対応のホーム画面アプリ）。初回表示後、カタログVol.4の全312ページ画像を端末に自動保存します。
-hf/ のファイルを変えたら `python3 tools/build_hf_sw.py` で hf/sw.js を作り直してください。
+hf/ : HF製品検索の旧アドレス。https://hfj-khm.github.io/hf-search/ へ転送します。
