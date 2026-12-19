@@ -8,6 +8,7 @@ self.addEventListener("fetch",e=>{
   const r=e.request;if(r.method!=="GET")return;
   const u=new URL(r.url);
   if(u.origin!==location.origin)return; // fonts etc.: network only, the page falls back to system fonts offline
+  if(u.pathname.includes("/hf/"))return; // the HF search app in hf/ has its own service worker
   if(r.mode==="navigate"){e.respondWith(caches.match("index.html").then(m=>m||fetch(r)));return;}
   e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||fetch(r)));
 });
