@@ -1,0 +1,681 @@
+<title>SSW製品検索</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column like the HF search app; sticky search, then a list of rows with the bur photo at left. */
+:root{
+  --bg:#f2f5f8;
+  --surface:#ffffff;
+  --surface-2:#e9eef3;
+  --border:#d6dee6;
+  --text:#14202b;
+  --muted:#5a6876;
+  --accent:#0b6fb0;
+  --accent-strong:#085688;
+  --accent-tint:#e0eef8;
+  --star:#c8202f;
+  --star-bg:#fbe5e7;
+  --thumb-bg:#ffffff;
+  --scrim:rgba(10,18,26,.72);
+  --font-body:"Noto Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111820;--surface:#18212b;--surface-2:#212c38;--border:#2f3c49;--text:#e6edf3;--muted:#93a3b3;
+    --accent:#4aa6e6;--accent-strong:#7cc0f0;--accent-tint:#1a2e40;--star:#ff7d88;--star-bg:#3a1c21;--thumb-bg:#f4f6f8;--scrim:rgba(0,0,0,.8);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111820;--surface:#18212b;--surface-2:#212c38;--border:#2f3c49;--text:#e6edf3;--muted:#93a3b3;
+  --accent:#4aa6e6;--accent-strong:#7cc0f0;--accent-tint:#1a2e40;--star:#ff7d88;--star-bg:#3a1c21;--thumb-bg:#f4f6f8;--scrim:rgba(0,0,0,.8);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+.wrap{max-width:720px;margin:0 auto}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--border)}
+.titlebar{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-block:14px 10px}
+.titlebar h1{margin:0;font-size:18px;font-weight:700;color:var(--accent-strong);white-space:nowrap}
+.titlebar .sub{font-size:13px;color:var(--muted);white-space:nowrap}
+.search{padding-block:0 10px}
+.search input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface-2);color:var(--text);outline:none}
+.search input:focus{border-color:var(--accent)}
+.search .box{position:relative}
+.search input{padding-right:52px}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+.clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:none;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.clr[hidden]{display:none}
+.clr span{width:26px;height:26px;border-radius:50%;background:var(--muted);color:var(--surface);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;line-height:1}
+.clr:focus-visible{outline:2px solid var(--accent)}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:25;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:min(52vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;list-style:none;margin:0;padding:4px 0}
+.sug[hidden]{display:none}
+.sug li{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;min-height:48px}
+.sug li+li{border-top:1px solid var(--border)}
+.sug li.on,.sug li:active{background:var(--accent-tint)}
+.sug .sth{flex:0 0 auto;width:30px;height:40px;border-radius:5px;background:var(--thumb-bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sug .sth img{max-width:100%;max-height:100%;object-fit:contain}
+.sug .sic{flex:0 0 auto;width:30px;text-align:center;color:var(--muted);font-size:16px}
+.sug .st{flex:1;min-width:0}
+.sug .s1,.sug .s2{display:block}
+.sug .s1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug .s1.mono{font-family:var(--font-mono);color:var(--accent-strong)}
+.sug .s2{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug .sk{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:1px 6px}
+.sug b{color:var(--accent-strong)}
+.fold{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:12px;z-index:45;width:52px;height:52px;padding:0;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);box-shadow:0 3px 12px rgba(0,0,0,.22);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.fold svg{width:26px;height:26px}
+.fold:active{background:var(--accent-tint)}
+.fold:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fold[hidden]{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-block:0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;font:inherit;font-size:13.5px;font-weight:500;padding:7px 13px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip:focus-visible,.copy:focus-visible,.thumb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chips.shank .chip{font-family:var(--font-mono);font-size:13px}
+.fline{display:flex;gap:8px;align-items:center;padding-block:0 10px}
+.frow{flex:1;min-width:0;display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.frow::-webkit-scrollbar{display:none}
+.fclr{flex:0 0 auto;font:inherit;font-size:13.5px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;white-space:nowrap}
+.fclr:disabled{opacity:.4;cursor:default}
+.fclr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fbtn{flex:0 0 auto;font:inherit;font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1px solid var(--accent);background:var(--surface);color:var(--accent-strong);cursor:pointer;white-space:nowrap}
+.fbtn .bn{min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+.fbtn .bn[hidden]{display:none}
+.fpill{flex:0 0 auto;font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 12px;border-radius:999px;border:none;background:var(--accent-tint);color:var(--accent-strong);cursor:pointer;white-space:nowrap}
+.fpill .x{font-weight:700;opacity:.7}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;flex:0 0 auto}
+.sheet{position:fixed;inset:0;z-index:53;background:var(--bg);display:flex;flex-direction:column}
+.sheet[hidden]{display:none}
+.sheet .head{display:flex;align-items:center;gap:8px;background:var(--surface);border-bottom:1px solid var(--border);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.sheet h2{margin:0;flex:1;font-size:18px;color:var(--accent-strong)}
+.sheet .body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-top:12px;overflow:hidden}
+.sec>button.sh{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;font:inherit;font-size:16.5px;font-weight:700;color:var(--text);background:none;border:none;cursor:pointer;text-align:left}
+.sec>button.sh .pm{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:400;line-height:1}
+.sec>button.sh small{font-size:12.5px;font-weight:500;color:var(--muted);margin-left:6px}
+.sec .in{padding:0 16px 16px;border-top:1px solid var(--border)}
+.sec .in[hidden]{display:none}
+.ucloud{display:flex;flex-wrap:wrap;gap:10px;padding-top:14px}
+.uchip{font:inherit;font-size:15px;padding:10px 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.uchip small{font-size:12px;color:var(--muted);margin-left:4px}
+.uchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.uchip[aria-pressed="true"] small{color:#e6f1fa}
+.slist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:14px}
+.sopt{font:inherit;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;min-width:0}
+.sopt svg{flex:none;width:52px;height:26px;color:var(--accent-strong)}
+.sopt svg circle,.sopt svg path,.sopt svg rect:not([opacity]),.sopt svg ellipse{fill:var(--accent-tint);stroke:currentColor;stroke-width:1.4}
+.sopt .st2{min-width:0}
+.sopt b{display:block;font-size:14px;font-weight:600;line-height:1.35}
+.sopt small{display:block;font-size:11.5px;color:var(--muted)}
+.sopt[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-tint);padding:9px 11px}
+.sopt[disabled]{opacity:.45;cursor:default}
+.fpill svg{width:26px;height:13px;color:inherit}
+.fpill svg circle,.fpill svg path,.fpill svg rect:not([opacity]),.fpill svg ellipse{fill:none;stroke:currentColor;stroke-width:1.8}
+.glist{display:flex;flex-direction:column;gap:10px;padding-top:14px}
+.gopt{font:inherit;text-align:left;display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:16px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.gopt .dot{width:26px;height:26px;border-radius:4px}
+.gopt b{font-size:16px;font-weight:600;display:block}
+.gopt span.d{font-size:12.5px;color:var(--muted);display:block;line-height:1.5}
+.gopt[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-tint);padding:12px 15px}
+.gnote{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+.sheet .foot2{display:flex;gap:10px;background:var(--surface);border-top:1px solid var(--border);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet .foot2 .btn{flex:1}
+.sheet .foot2 .btn.ghost{flex:0 0 auto}
+.utags{display:flex;gap:6px;flex-wrap:wrap}
+.utag{font-size:12px;color:var(--accent-strong);border:1px solid var(--border);border-radius:4px;padding:0 6px;background:var(--surface-2)}
+
+.count{font-size:13.5px;color:var(--muted);padding-block:10px 4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.count .legend{display:inline-flex;align-items:center;gap:4px}
+
+ul.list{list-style:none;margin:0;padding:0 0 40px}
+.grp{font-size:13px;font-weight:700;color:var(--accent-strong);background:var(--accent-tint);padding-block:7px;letter-spacing:.02em;border-top:1px solid var(--border)}
+.row{display:flex;gap:12px;align-items:flex-start;padding-block:14px;background:var(--surface);border-bottom:1px solid var(--border)}
+.thumb{flex:0 0 auto;width:76px;height:96px;border-radius:8px;border:1px solid var(--border);background:var(--thumb-bg);padding:4px;cursor:zoom-in;display:flex;align-items:center;justify-content:center}
+.thumb img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.codeline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.code{font-family:var(--font-mono);font-weight:700;font-size:15.5px;color:var(--accent-strong);letter-spacing:.01em}
+.rec{font-size:11.5px;font-weight:700;color:var(--star);background:var(--star-bg);border-radius:4px;padding:1px 6px}
+.name{font-size:15.5px;font-weight:500;line-height:1.45;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:4px 12px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--muted);line-height:1.55}
+.bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px}
+.price{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.price small{font-size:12px;font-weight:500;color:var(--muted);margin-left:2px}
+.copies{display:flex;gap:8px;flex-wrap:wrap}
+.copy{font:inherit;font-size:13px;font-weight:600;color:var(--accent-strong);background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.copy:active{background:var(--accent-tint)}
+.more{font:inherit;font-size:13.5px;font-weight:700;color:var(--accent-strong);background:var(--surface);border:1px solid var(--accent);border-radius:999px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.more[aria-expanded="true"]{background:var(--accent-tint)}
+.more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.detail{max-width:100%;box-sizing:border-box;margin-top:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);overflow:hidden}
+.detail[hidden]{display:none}
+.drow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--border);min-width:0}
+.drow:first-child{border-top:0}
+.drow .dk{display:block;font-size:11.5px;color:var(--muted);margin-bottom:1px}
+.drow .dv{flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+.drow .dv small{display:block;font-size:11.5px;color:var(--muted);white-space:normal;overflow-wrap:anywhere;font-weight:500}
+.drow.blk{display:block}.drow.blk .dv{display:block;width:100%;white-space:normal}.drow.blk .dk{white-space:normal}.drow .sm{display:block;font-size:11.5px;font-weight:500;color:var(--muted);white-space:normal;overflow-wrap:anywhere;word-break:break-all;line-height:1.5}
+.drow .copy{padding:5px 10px;font-size:12px}
+.su{font-size:11.5px;font-weight:700;color:#fff;background:#b3261e;border-radius:4px;padding:2px 6px;margin-left:6px;white-space:nowrap}
+.ghit{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12.5px;line-height:1.5;color:var(--text);background:var(--accent-tint);border-radius:8px;padding:5px 8px;margin-top:4px}
+.ghit .ghl{font-weight:700;color:var(--accent-strong)}
+.guide{padding:10px 12px;border-top:1px solid var(--border);background:var(--surface);font-size:13.5px;line-height:1.6}
+.guide h4{margin:0 0 4px;font-size:14px}
+.guide .gl{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:6px}
+.guide ul{margin:2px 0 0;padding-left:1.2em}
+.guide .gn{font-size:11.5px;color:var(--muted);margin-top:6px}
+mark{background:#ffe58a;color:inherit;border-radius:2px;padding:0 1px}
+.empty{padding:40px 0;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.8}
+.foot{font-size:12px;color:var(--muted);padding-block:16px 32px;line-height:1.7}
+
+.viewer{position:fixed;inset:0;z-index:50;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.viewer[hidden]{display:none}
+.viewer .box{background:var(--surface);border-radius:14px;max-width:420px;width:100%;max-height:100%;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.viewer .pic{background:var(--thumb-bg);border-radius:10px;display:flex;justify-content:center;padding:12px}
+.viewer .pic img{max-height:56vh;width:auto;object-fit:contain}
+.viewer .vname{font-size:15px;font-weight:500;line-height:1.5}
+.viewer .vclose{align-self:stretch;font:inherit;font-size:15px;font-weight:700;padding:12px;border-radius:var(--radius);border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+.pick{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--accent-strong);cursor:pointer;user-select:none;-webkit-user-select:none;margin-left:auto}
+.pick input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.row.picked{background:var(--accent-tint)}
+.cmpbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--border);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.cmpbar[hidden]{display:none}
+.cmpbar .in{max-width:688px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.cmpbar .n{flex:1;min-width:0;font-size:13.5px;color:var(--muted);line-height:1.4}
+.cmpbar .n strong{font-size:17px;color:var(--text)}
+.btn{font:inherit;font-size:15px;font-weight:700;padding:11px 16px;border-radius:var(--radius);border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:var(--surface);color:var(--accent-strong);font-weight:600;font-size:14px;padding:10px 12px}
+.btn:disabled{opacity:.45;cursor:default}
+body.cmp-on ul.list{padding-bottom:110px}
+body.cmp-on .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.cmpv{position:fixed;inset:0;z-index:52;background:var(--bg);display:flex;flex-direction:column}
+.cmpv[hidden]{display:none}
+.cmpv .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border-bottom:1px solid var(--border);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.cmpv h2{margin:0;flex:1;font-size:18px;color:var(--accent-strong)}
+.cmpv .body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 0 calc(16px + env(safe-area-inset-bottom,0px))}
+.cmpv .hint{font-size:13px;color:var(--muted);padding:0 max(16px,env(safe-area-inset-left,0px)) 8px}
+table.ct{border-collapse:separate;border-spacing:0;font-size:14px;min-width:100%}
+.ct th,.ct td{border-bottom:1px solid var(--border);padding:9px 10px;text-align:left;vertical-align:top;background:var(--surface)}
+.ct th{position:sticky;left:0;z-index:2;width:78px;min-width:78px;font-size:12.5px;font-weight:700;color:var(--muted);background:var(--surface-2)}
+.ct td{min-width:150px;max-width:200px;overflow-wrap:anywhere}
+.ct .cimg{background:var(--thumb-bg);border:1px solid var(--border);border-radius:8px;height:120px;display:flex;align-items:center;justify-content:center;padding:4px}
+.ct .cimg img{max-height:100%;max-width:100%;object-fit:contain}
+.ct .num{font-variant-numeric:tabular-nums;font-weight:600}
+.ct .big{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.ct .tag{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:700;color:var(--accent-strong);background:var(--accent-tint);border-radius:4px;padding:1px 6px}
+.ct .sub{font-size:12.5px;color:var(--muted)}
+.ct tr.same td{color:var(--muted)}
+.ct .rm{font:inherit;font-size:12.5px;color:var(--muted);background:none;border:1px solid var(--border);border-radius:999px;padding:4px 10px;cursor:pointer}
+.ct .jump{font-size:12.5px;padding:5px 10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.jump{font:inherit;font-size:13.5px;font-weight:700;color:#fff;background:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.jump:active{background:var(--accent-strong)}
+.jump:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cat{position:fixed;inset:0;z-index:55;background:#1b1f24;display:flex;flex-direction:column}
+.cat[hidden]{display:none}
+.catbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#0f1215;color:#fff;padding:calc(8px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px))}
+.catbar button{font:inherit;font-size:16px;min-width:42px;height:42px;padding:0 10px;border-radius:8px;border:1px solid #444;background:#2a2f35;color:#fff;cursor:pointer}
+.catbar button:disabled{opacity:.35}
+.catbar .close{background:var(--accent);border-color:var(--accent);font-weight:700;font-size:14px;margin-left:auto}
+.catbar .pno{font-size:14px;min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.catbar .cname{flex-basis:100%;order:10;font-size:12.5px;color:#c8cfd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.catbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
+.catpage{position:relative;margin:0 auto;background:#fff}
+.catpage img{display:block;width:100%;max-width:none}
+.hit{position:absolute;border:3px solid #ff3b30;background:rgba(255,214,0,.3);border-radius:4px;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;white-space:nowrap}
+.toast.show{opacity:.95}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="gutter">
+      <div class="titlebar"><h1>SSホワイト 製品検索</h1><div class="sub">全<span id="total">0</span>品番</div></div>
+      <div class="search"><div class="box"><input id="q" type="search" enterkeyhint="done" placeholder="品番・品名・形状・ISO・JANで検索" autocomplete="off" aria-label="検索"><button type="button" class="clr" id="qclr" hidden aria-label="入力をすべて消す"><span>×</span></button><ul class="sug" id="sug" hidden role="listbox" aria-label="検索候補"></ul></div></div>
+      <div class="chips" id="cats" role="group" aria-label="製品群で絞り込み"></div>
+      <div class="chips shank" id="shanks" role="group" aria-label="シャンクで絞り込み"></div>
+      <div class="fline"><div class="frow" id="frow"><button type="button" class="fbtn" id="fopen">＋ 形状・用途・グリット<span class="bn" id="fbn" hidden>0</span></button></div><button type="button" class="fclr" id="fallclr" disabled>選択クリア</button></div>
+    </div>
+  </header>
+  <main class="gutter">
+    <div class="count"><span id="count"></span><span class="legend"><span class="rec">おすすめ</span>カタログの★印</span></div>
+  </main>
+  <ul class="list" id="list"></ul>
+  <div class="foot gutter"><span style="display:block;margin-bottom:4px">表示版：2026-12-21b</span>出典：SSホワイト 切削研磨バー カタログ（2027年1月5日価格）。標準価格は全て税抜です。「p.」はカタログ下部の印刷ページ番号です。「カタログを開く」で該当ページを表示し、その品番を赤枠で示します。製品写真はカタログ掲載の拡大図と原寸図です。</div>
+</div>
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="製品画像">
+  <div class="box">
+    <div class="pic"><img id="vimg" alt=""></div>
+    <div class="code" id="vcode"></div>
+    <div class="vname" id="vname"></div>
+    <button type="button" class="vclose" id="vclose">閉じる</button>
+  </div>
+</div>
+<div class="cat" id="cat" hidden role="dialog" aria-modal="true" aria-label="カタログ">
+  <div class="catbar">
+    <button type="button" id="cprev" aria-label="前のページ">‹</button><span class="pno" id="cpno"></span><button type="button" id="cnext" aria-label="次のページ">›</button>
+    <button type="button" id="czout" aria-label="縮小">−</button><button type="button" id="czin" aria-label="拡大">＋</button>
+    <button type="button" class="close" id="cclose">閉じる</button>
+    <div class="cname" id="cname"></div>
+  </div>
+  <div class="catbody" id="cbody"><div class="catpage" id="cpage"><img id="cimg" alt="カタログページ"><div class="hit" id="chit" hidden></div></div></div>
+</div>
+<div class="cmpbar" id="cmpbar" hidden><div class="in">
+  <div class="n"><strong id="cmpn">0</strong>件選択中<br>（最大4件）</div>
+  <button type="button" class="btn ghost" id="cmpclear">選択をクリア</button>
+  <button type="button" class="btn" id="cmpgo">比較する</button>
+</div></div>
+<div class="cmpv" id="cmpv" hidden role="dialog" aria-modal="true" aria-label="製品比較">
+  <div class="head"><h2>製品比較</h2><button type="button" class="btn ghost" id="cmpcopy">比較をコピー</button><button type="button" class="btn" id="cmpclose">閉じる</button></div>
+  <div class="body"><div class="hint">表は横にスクロールできます。値が全品番で同じ行は薄い文字で表示します。</div><div id="cmptable"></div></div>
+</div>
+<button type="button" class="fold" id="fold" hidden aria-label="キーボードを閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg></button>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="形状・用途・グリットで絞り込み">
+  <div class="head"><h2>形状・用途・グリットで選ぶ</h2><button type="button" class="btn ghost" id="fclose">閉じる</button></div>
+  <div class="body">
+    <div class="sec"><button type="button" class="sh" data-t="shpIn">形状<small>複数選択可</small><span class="pm">−</span></button><div class="in" id="shpIn"><div class="slist" id="slist"></div>
+      <div class="gnote">形状のまとめ方は詳細ボタン内の「形状ガイド」と同じです。カーバイドバーとダイヤモンドバーを同じ形状でまとめて表示します。</div></div></div>
+    <div class="sec"><button type="button" class="sh" data-t="useIn">用途<small>複数選択可</small><span class="pm">−</span></button><div class="in" id="useIn"><div class="ucloud" id="ucloud"></div></div></div>
+    <div class="sec"><button type="button" class="sh" data-t="gritIn">グリット<small>ダイヤモンドバー・複数選択可</small><span class="pm">−</span></button><div class="in" id="gritIn"><div class="glist" id="glist"></div>
+      <div class="gnote">グリットの用途と推奨回転数はカタログp.15「使用方法と推奨回転数」の記載です（1分に最低50mlの注水下）。グリットを選ぶとダイヤモンドバーだけが表示されます。</div></div></div>
+  </div>
+  <div class="foot2"><button type="button" class="btn ghost" id="fclear">クリア</button><button type="button" class="btn" id="fgo">0件を表示</button></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const DATA=__DATA__;
+const CATS=__CATS__;
+const SHANKS=["FG","FGSS","FGSL","RA","RASL","HP"];
+const $=id=>document.getElementById(id);
+const state={q:"",cat:"",sh:"",use:[],grit:[],shp:[]};
+const USES=["天然歯切削","支台歯形成","マージン調整","CR・窩洞の仕上げ","小窩裂溝","う蝕除去","エンド（髄腔拡大）","メタル除去","修復物除去","ジルコニア除去","外科（サージカル）","埋伏智歯"];
+const GRITS=[
+ {k:"コース",c:"#1fa64a",iso:"ISO 534",u:"支台歯形成",rpm:"推奨 140,000rpm／最高 300,000rpm"},
+ {k:"ミディアム",c:"#1d5fb8",iso:"ISO 524",u:"支台歯形成・仕上げ",rpm:"推奨 60,000rpm／最高 180,000rpm"},
+ {k:"ファイン",c:"#e0262f",iso:"ISO 514",u:"コンポジットレジン・窩洞の仕上げ",rpm:"推奨 15,000rpm／最高 140,000rpm"}];
+const gritColor=k=>(GRITS.find(g=>g.k===k)||{}).c;
+const passF=(d,st)=>(!st.use.length||st.use.some(u=>d.use.includes(u)))&&(!st.grit.length||st.grit.includes(d.grit))&&(!st.shp.length||st.shp.includes(d.sg));
+const SHP_ICON=(body)=>`<svg viewBox="0 0 48 24" aria-hidden="true"><rect x="27" y="10.5" width="19" height="3" rx="1.2" fill="currentColor" opacity=".45"/>${body}</svg>`;
+const SHAPES=[
+ {k:"round",t:"ラウンド",d:"球形",i:'<circle cx="15" cy="12" r="8"/>'},
+ {k:"inv",t:"インバーテッドコーン",d:"逆円錐",i:'<path d="M7 4h4l14 4v8l-14 4H7z"/>'},
+ {k:"cyl",t:"ストレート",d:"円筒形",i:'<rect x="3" y="7" width="24" height="10" rx="1.5"/>'},
+ {k:"tapF",t:"テーパー（先端平ら）",d:"円錐台形",i:'<path d="M3 9h0l24-4v14L3 15z"/>'},
+ {k:"tapR",t:"テーパー（先端丸）",d:"円錐台形",i:'<path d="M5 8.5L27 5v14L5 15.5a3.3 3.3 0 0 1 0-7z"/>'},
+ {k:"pear",t:"ペア",d:"洋梨形",i:'<path d="M27 7.5C20 6 14 4 9 6a6.5 6.5 0 0 0 0 12c5 2 11 0 18-1.5z"/>'},
+ {k:"flame",t:"フレーム・ニードル",d:"炎形・針状",i:'<path d="M2 12C10 9 16 5 27 6.5v11C16 19 10 15 2 12z"/>'},
+ {k:"egg",t:"フットボール・エッグ",d:"卵形",i:'<ellipse cx="15" cy="12" rx="12" ry="7"/>'},
+ {k:"barrel",t:"バレル",d:"樽形",i:'<path d="M5 6.5Q4 12 5 17.5h20Q26 12 25 6.5z"/>'},
+ {k:"other",t:"その他・専用形状",d:"エンド・裂溝用など",i:'<path d="M4 9l23-3v12L4 15z" stroke-dasharray="2 2"/>'}];
+function norm(s){
+  s=(s||"").normalize("NFKC").toLowerCase();
+  s=s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+  return s.replace(/[\s\-‐ー・#＃()（）.．]/g,"").replace(/ヴ/g,"ブ");
+}
+const openDet=new Set();
+const GUIDE={
+ round:{t:"ラウンド（球形）",f:"球状のヘッドで、先端でも側面でも、どの方向にも切削できます。",u:["う蝕へのアクセス（窩洞の開拡）と軟化象牙質の除去","髄室開拡（髄室の天井を取り除く）","保持形態（グルーブ(溝)などの引っかかり）の付与","サージカルレングスは外科での骨の切削"],n:"#1/4〜#8"},
+ inv:{t:"インバーテッドコーン（逆円錐）",f:"先端に向かって太くなる逆円錐形です。底面が平らで角が立っているため、深さを一定に保ったまま横に広げられます。",u:["窩底の平坦化","充填物が外れないためのアンダーカット（保持形態）の形成"],n:"#33 1/2、#34、#35、#39"},
+ str:{t:"ストレートフィッシャー（円筒形）",f:"側面が平行な円筒形です。先端が平らなフラットエンドと丸いラウンドエンド、横溝付きのクロスカットと横溝なしのプレインがあります。クロスカットは切りくずが出やすく、切削効率が高くなります。",u:["窩洞の側壁を平行に形成・平坦化","サージカルレングスは外科での骨の切削","金属の切削・除去にはグレートホワイト（GW）を使用（添付文書の記載）"],n:"フラットエンドクロスカット #556〜#560、ラウンドエンドプレイン #1156〜#1158、ラウンドエンドクロスカット #1556〜#1558、GW #557・#1557"},
+ tap:{t:"テーパードフィッシャー（円錐台形）",f:"先端に向かって細くなる形です。歯軸と平行に当てるだけで、側壁に外開きの傾斜（テーパー）が付きます。",u:["インレー・アンレー窩洞の側壁形成（外開きの付与）","フラットエンドは平らな段（ショルダー状）、ラウンドエンドは丸みのある段（シャンファー状）の形成","グレートホワイト（GW701・702）はメタルの切断・除去"],n:"フラットエンドクロスカット #699〜#703（Lはロング）、ラウンドエンドプレイン #1170、GW701・GW702"},
+ pear:{t:"ペア（洋梨形）",f:"先端が丸く、側面にかけて滑らかな曲線を描く形です。窩洞の隅角が丸くなるため、応力が集中しにくい窩洞を作れます。",u:["コンポジットレジン（CR）などの保存修復の窩洞形成","小さな窩洞の開拡から窩底の整理まで1本で対応"],n:"#330、#331（Lはロング）、GW #330"},
+ flame:{t:"フレーム・ニードル（炎形・針状）",f:"先が細く、歯面のカーブに沿わせやすい形です。12枚刃は形態修正、30枚刃はより滑らかな仕上げに使います。",u:["前歯の唇面・隣接面の形態修正と仕上げ","歯肉縁付近のマージン部の仕上げ"],n:"12枚刃 フレーム #7104・ニードル #7901、30枚刃 ニードル #9904"},
+ egg:{t:"フットボール・エッグ（卵形）",f:"ふくらみのある曲面を持つ形で、凹んだ面に当てやすい形です。12枚刃は形態修正、30枚刃はより滑らかな仕上げに使います。",u:["臼歯咬合面（裂溝まわり）の形態修正と仕上げ","前歯舌側面など凹面の調整と仕上げ"],n:"12枚刃 フットボール #7404〜#7408、30枚刃 エッグ #9406"},
+ d_round:{t:"ラウンド（球形）",f:"球状のヘッドで、どの方向にも削れます。ISO形状番号は001です。",u:["窩洞の開拡とう蝕へのアクセス","支台歯形成の前に入れる深さの目安の溝（ガイドグルーブ）","前歯舌側面などくぼんだ面の形成"],n:"801-008〜801-018（ヘッド径0.8〜1.8mm）"},
+ d_inv:{t:"インバーテッドコーンロング（逆円錐・ロング）",f:"先端に向かって太くなる逆円錐形を長くした形です。底面が平らで角が立っています。ISO形状番号は019です。",u:["窩底の平坦化","窩洞の側壁の形成と保持形態（引っかかり）の付与"],n:"806-010（ヘッド径1.0mm、作業部長2.2mm）"},
+ d_pear:{t:"ペア／ペアロング（洋梨形）",f:"先端が丸く、側面にかけて滑らかな曲線を描く形です。窩洞の隅角が丸くなり、応力が集中しにくい窩洞を作れます。ISO形状番号はペア237、ペアロング238です。",u:["コンポジットレジン（CR）などの保存修復の窩洞形成","窩洞の開拡から窩底の整理まで"],n:"830-010・830-012、ペアロング 830L-014"},
+ d_foot:{t:"ポインテッドフットボール（先のとがったラグビーボール形）",f:"ふくらみのある曲面と、とがった先端を持つ形です。ISO形状番号は257です。",u:["前歯舌側面のくぼみの形成","臼歯咬合面の形態修正（裂溝まわり）","ファインはCR充填後の形態修正と仕上げ"],n:"368-016（ファイン）、368-023（ミディアム）"},
+ d_barrel:{t:"バレル（樽形）",f:"中央がふくらんだ太い樽形です。ヘッド径3.3mmと大きく、広い面を一度に削れます。ISO形状番号は038です。",u:["支台歯形成での咬合面の切削","咬合面の形態修正"],n:"811-033（ヘッド径3.3mm、作業部長4.7mm）"},
+ d_cyl:{t:"フラットエンドシリンダー（円筒形・先端平ら）",f:"側面が平行で先端が平らな円筒形です。ISO形状番号は108です。",u:["窩洞の側壁を平行に形成","平らな段（ショルダー）の形成","咬合面を平らに切削"],n:"835-014（ヘッド径1.4mm、作業部長3.7mm）"},
+ d_fet:{t:"フラットエンドテーパー（円錐台形・先端平ら）",f:"先端に向かって細くなり、先端が平らな形です。歯軸と平行に当てると軸面に適切な傾斜（テーパー）が付き、先端で平らな段（ショルダー）ができます。ISO形状番号は170〜173です。",u:["クラウン・ブリッジの支台歯形成（軸面の切削）","ショルダーマージンの形成","インレー・アンレー窩洞の側壁形成"],n:"845-010・845-014、846-016、847-018、848-016・848-018（番号が大きいほど作業部が長い：3.7〜9.7mm）"},
+ d_kr:{t:"モディファイドフラットエンドテーパー（先端の角に丸み）",f:"フラットエンドテーパーの先端の角を丸くした形です。角が丸いため、内側の角が丸い段（ラウンデッドショルダー）ができます。ISO形状番号は544です。",u:["支台歯形成（軸面の切削とマージン形成）","オールセラミッククラウンなど、角を丸くしたいマージンの形成"],n:"845KR-018（コース、FGショートシャンク）"},
+ d_ret:{t:"ラウンドエンドテーパー（円錐台形・先端丸）",f:"先端に向かって細くなり、先端が丸い形です。先端の丸みで、丸みのある段（シャンファー）ができます。ISO形状番号は197〜199です。",u:["クラウン・ブリッジの支台歯形成（軸面の切削）","シャンファーマージンの形成","ファインはマージンや軸面の仕上げ"],n:"850-012〜850-021（作業部長9.7mm）、855-016（5.7mm）、856-018・856-021（7.7mm）"},
+ d_needle:{t:"ニードル（針状）",f:"細長く先がとがった形です。狭い隙間に入れられます。ISO形状番号は165です。",u:["隣接面の切削（隣の歯との間を切り離す）","支台歯形成の最初の軸面の切削"],n:"858-014（ミディアム）、858-016（ミディアム・ファイン）"},
+ d_flame:{t:"フレーム（炎形）",f:"根元がふくらみ、先が細くなる炎形です。歯面のカーブに沿わせやすい形です。ISO形状番号は249です。",u:["前歯の唇面・隣接面の形態修正","歯肉縁付近のマージン部の仕上げ","ファインはCR充填後の形態修正と仕上げ"],n:"862-012（ファイン）、862-014（ミディアム）"},
+ d_cur:{t:"キュレッタージ",f:"細長い形状で、ISO形状番号は297です。ヘッド径1.2・1.4mm、作業部長5.7mmです。",u:["カタログに用途の記載がありません"],n:"877K-012・877K-014"},
+ safe10:{t:"セーフエンド 10枚刃",f:"先端に刃のないセーフエンドの仕上げ用カーバイドバーです。10枚刃はトリミング（余分なレジンの除去）向きです。",u:["コンポジットレジン（CR）のトリミングと輪郭形成（カタログ記載）"],n:"10枚刃 SE4・SE6・SE8・SE9（作業部長3.9〜8.9mm）"},
+ safe20:{t:"セーフエンド 20枚刃",f:"先端に刃のないセーフエンドの仕上げ用カーバイドバーです。20枚刃は10枚刃より細かい刃で、滑らかな面を作ります。",u:["最終研磨の前の滑らかな下地（プレポリッシュ面）の形成（カタログ記載）"],n:"20枚刃 SE8・SE9"},
+ tf_fet:{t:"トリミング＆フィニッシング 12枚刃 フラットエンドテーパー",f:"先端が平らで、先に向かって細くなる仕上げ用カーバイドバーです。作業部長は9.0mmと長めです。",u:["コンポジットレジン（CR）のトリミングと輪郭形成（カタログ記載）","平らな面や隣接面寄りの形態修正"],n:"#7204"},
+ cft:{t:"トリミング＆フィニッシング 12枚刃 CFT",f:"12枚刃の仕上げ用カーバイドバーです。CFT1はヘッド径0.9mm・作業部長3.3mm、CFT3は1.4mm・7.4mmです。",u:["コンポジットレジン（CR）のトリミングと輪郭形成（カタログ記載）"],n:"CFT1・CFT3"},
+ fiss:{t:"フィッシャーオートミー",f:"小窩裂溝を開いて、隠れたう蝕を探すための専用バーです。オリジナルはヘッド径1.1mm、NTFは0.7mm（作業部長はともに2.4mm）です。",u:["着色や白い脱灰がある小窩裂溝の探査（麻酔なしで行える保存的な探査とカタログに記載）","う蝕が見つかった場合のエナメル質内のう蝕除去と窩洞形成","PRR（予防的レジン修復）前の裂溝の開口","CR充填後の仕上げは#7406（12枚刃）を推奨（カタログ記載）"],n:"オリジナル、NTF（FG・FGSS）"},
+ endo:{t:"エンドセーフエンド",f:"先端に刃がない根管治療用のカーバイドバーです。先端から側面への移行部に出っ張りや段差がありません（カタログ記載）。",u:["髄腔壁の拡大・形成","根管口を見やすくし、アクセスしやすくする","刃のない先端で、髄床底や根分岐部を削るリスクを減らす"],n:"ESE-014・ESE-018"},
+ smart:{t:"スマートバーⅡ（ラウンド）",f:"感染象牙質だけを選んで除去するためのポリマー製バーです。健全な象牙質やエナメル質を削りにくい特性があります（カタログ記載）。",u:["感染象牙質（軟らかくなった象牙質）の選択的な除去","偶発的な露髄や健全歯質の削りすぎを防ぐ","単回使用（再使用禁止・添付文書記載）。未滅菌納品のため使用前に滅菌し、患者ごとに新しいものを使う","5,000rpmを超えて使用しない（カタログ・添付文書記載）"],n:"No.4・No.6・No.8、コンボパック（25入）"},
+ zek:{t:"ゼックリア",f:"ヘッド径1.6mm、作業部長11mmの長い円錐形のカーバイドバーです。151Lは全長28mmのロングタイプです。",u:["外科での骨の切削や歯の分割（一般的な使い方。カタログに用途の記載なし）"],n:"151（全長23mm）、151L（全長28mm）"},
+ amal:{t:"アマルガム #245",f:"先端が丸く、やや長いペア（洋梨）系の形です。ヘッド径0.9mm、作業部長2.7mmです。",u:["窩洞の形成（隅角が丸い、やや深い窩洞）","名称のとおり、もともとはアマルガム充填用の窩洞形成に使われてきた形です"],n:"#245"},
+ grem:{t:"グレートホワイト レストレーションリムーバル",f:"金属を切削するためのグレートホワイトの修復物除去用です。ブレや折れを抑えて、メタルを速く切削できる設計です（カタログ記載）。GW1は#331のペア形、GW2は#1558のストレートです。",u:["メタルインレー・クラウンなど修復物の除去","クラウンの切断"],n:"GW1（331）、GW2（1558）（FG・FGSS）"},
+ s1703:{t:"サージカル クロスカットフィッシャー #1703",f:"ラウンドバー#8の骨の切削力と、フィッシャーバー#703の歯を分割する力をあわせ持つバーです（カタログ記載）。",u:["埋伏智歯の抜歯（骨の切削と歯の分割）"],n:"#1703（FGSL）"},
+ gwu:{t:"グレートホワイト ウルトラ（ラウンドエンドテーパー）",f:"支台歯形成用のカーバイドバーです。1本で3つの処置ができる刃の形です（カタログ記載）。",u:["既存の修復物の分割・除去","支台歯形成の粗削り","マージン調整（メタルセラミック修復で、丸みのある歯肉側の角を作る設計）"],n:"856-018（ヘッド径1.8mm、作業部長8.0mm）"},
+ gwz_r:{t:"GWZ ラウンド（ジルコニア用）",f:"ジルコニアを切削するためのダイヤモンドバーです。火花と発熱を抑えて効率よく切削できる設計です（カタログ記載）。",u:["ジルコニアクラウンの除去（カタログ記載）","球形のため、最初の切り込みや溝を入れる用途に向く形です（形状からの一般的な使い方）"],n:"801-014F・801-018F（ファイン）"},
+ gwz_e:{t:"GWZ エッグ（ジルコニア用）",f:"ジルコニアを切削するためのダイヤモンドバーです。火花と発熱を抑えて効率よく切削できる設計です（カタログ記載）。",u:["ジルコニアクラウンの除去（カタログ記載）","卵形のため、咬合面など広い曲面を削る用途に向く形です（形状からの一般的な使い方）"],n:"379-023F（ファイン）"},
+ gwz_c:{t:"GWZ コニカル（ジルコニア用）",f:"ジルコニアを切削するためのダイヤモンドバーです。火花と発熱を抑えて効率よく切削できる設計です（カタログ記載）。",u:["ジルコニアクラウンの除去（カタログ記載）","細長い円錐形のため、クラウンに縦の切れ目を入れる用途に向く形です（形状からの一般的な使い方）"],n:"856-018F（ファイン）"},
+ gwz_k:{t:"GWZ キット（ジルコニア用）",f:"GWZの4種類（379-023F、801-014F、801-018F、856-018F）各1本とバースタンド1個のセットです（カタログ記載）。",u:["ジルコニアクラウンの除去（カタログ記載）。クラウン除去時間は1〜3分（メーカー調べ）"],n:"18160"}};
+function guideHit(d,terms){
+  if(!terms.length||!d.hayG||terms.every(t=>d.hay.includes(t)))return "";
+  const g=GUIDE[d.gk];const items=[g.t,...g.u].filter(x=>terms.some(t=>norm(x).includes(t)));
+  return `<div class="ghit"><span class="ghl">形状ガイドに一致</span>${(items.length?items:[g.t]).slice(0,3).map(x=>`<span>${hl(x,1)}</span>`).join("")}</div>`;
+}
+const SHANKUSE={
+ FG:{t:"FG（フリクショングリップ）",hp:"ハイスピード（タービン）、5倍速コントラアングル",r:"タービン：200,000〜400,000rpm／5倍速：最大 約200,000rpm",u:["補綴物除去（メタル・PFM・ジルコニア）","支台歯形成・CAD/CAM形成","エンド（髄腔開拡・側方拡大）","口腔外科（骨の切削・歯冠分割）","コンポジットレジンの仕上げ・研磨"]},
+ RA:{t:"RA（コントラアングル・ラッチ式）",hp:"コントラアングル（低速）：等速（1:1）、減速（1/4・1/10・1/16）、エンドモーター",r:"等速：約40,000rpm以下／減速：約2,500〜10,000rpm",u:["う蝕除去・窩洞形成（Ⅰ・Ⅴ級）","コンポジットレジンの仕上げ・研磨","PMTC（歯面研磨）"]},
+ HP:{t:"HP（ストレートハンドピース）",hp:"ストレートハンドピース（低速）",r:"約30,000rpm以下",u:["口腔外科（骨の切削・歯冠分割）","義歯・補綴物の口腔外調整"]}};
+const SHK={FG:"FG",FGSS:"FG",FGSL:"FG",RA:"RA",RASL:"RA",HP:"HP"};
+const shankHTML=d=>{const k=SHK[d.sh],x=SHANKUSE[k];if(!x)return"";
+  const lim=d.rpm?`<div class="gl">この品番の最大回転数</div><div>${esc(d.rpm)}</div>`:"";
+  return `<div class="guide"><h4>シャンク別 使用条件：${x.t}</h4><div class="gl">ハンドピースのタイプ</div><div>${x.hp}</div><div class="gl">回転数（ハンドピースの一般的な目安）</div><div>${x.r}</div>${lim}<div class="gl">使用する主な症例</div><ul>${x.u.map(u=>`<li>${u}</li>`).join("")}</ul><div class="gn">回転数はハンドピースの一般的な目安です（減速はモーター40,000rpm時の例）。品番ごとの最大回転数を超えて使用しないでください。出典：ヒューフレディグループ社内資料</div></div>`;};
+const guideHTML=d=>{const g=GUIDE[d.gk];if(!g)return"";return `<div class="guide"><h4>形状ガイド：${g.t}</h4><div>${g.f}</div><div class="gl">主な用途</div><ul>${g.u.map(x=>`<li>${x}</li>`).join("")}</ul><div class="gl">SSWの該当番号</div><div>${g.n}</div>${d.cat==="ダイヤモンド"&&d.grit?`<div class="gl">この品番の粒度</div><div>${esc(d.grit)}：${esc((GRITS.find(x=>x.k===d.grit)||{}).u||"")}（カタログp.15）</div>`:""}<div class="gn">一般的な使い分けの目安です。使用する症例は歯科医師の判断によります。</div></div>`;};
+DATA.forEach(d=>{d.hay=norm([d.c,d.n,d.shn,d.kw,d.sz,d.cat,d.r?"おすすめ":"",d.iso?"iso "+d.iso:"",d.jan,d.gtin].join(" "));const g=GUIDE[d.gk];d.hayG=g?norm([g.t,...g.u].join(" ")):"";d.hayCode=norm(d.c);});
+$("total").textContent=DATA.length;
+function chip(label,val,key){
+  const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=label;
+  b.setAttribute("aria-pressed",state[key]===val?"true":"false");
+  b.onclick=()=>{state[key]=state[key]===val&&val!==""?"":val;drawChips();render();};
+  return b;
+}
+function drawChips(){
+  const c=$("cats");c.innerHTML="";c.append(chip("すべて","","cat"));CATS.forEach(x=>c.append(chip(x,x,"cat")));
+  const s=$("shanks");s.innerHTML="";s.append(chip("全シャンク","","sh"));SHANKS.forEach(x=>s.append(chip(x,x,"sh")));
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function hl(text,q){
+  if(!q)return esc(text);
+  const raw=state.q.trim();if(!raw)return esc(text);
+  const i=text.toLowerCase().indexOf(raw.toLowerCase());
+  if(i<0)return esc(text);
+  return esc(text.slice(0,i))+"<mark>"+esc(text.slice(i,i+raw.length))+"</mark>"+esc(text.slice(i+raw.length));
+}
+// highlight an ISO number even when the query is typed without spaces/dots (e.g. 806314001)
+function hlIso(iso){
+  const q=norm(state.q).replace(/^iso/,"");
+  const digits=iso.replace(/\D/g,"");
+  if(!/^\d{3,}$/.test(q))return esc(iso);
+  const i=digits.indexOf(q);if(i<0)return esc(iso);
+  let out="",k=0;
+  for(const ch of iso){if(/\d/.test(ch)){const on=k>=i&&k<i+q.length;out+=on?"<mark>"+ch+"</mark>":ch;k++;}else out+=ch;}
+  return out.replace(/<\/mark>( ?)<mark>/g,"$1");
+}
+// digits-only queries (ISO numbers typed with spaces, dots or hyphens) match as one continuous number
+function matchQ(d,terms){
+  const raw=state.q.trim();
+  if(/^(iso)?[\d\s.．\-]+$/i.test(raw)){const w=norm(raw).replace(/^iso/,"");if(w.length>=6)return d.hay.includes(w);}
+  return terms.every(t=>d.hay.includes(t)||d.hayG.includes(t));
+}
+const yen=p=>p==null?"価格未掲載":p.toLocaleString("ja-JP");
+function render(){
+  const terms=state.q.split(/\s+/).map(norm).filter(Boolean);
+  drawFrow();
+  let rows=DATA.filter(d=>(!state.cat||d.cat===state.cat)&&(!state.sh||d.sh===state.sh)&&passF(d,state)&&matchQ(d,terms));
+  if(terms.length){const t=terms[0],one=terms.length===1;rows=rows.map((d,i)=>[one&&d.hayCode.startsWith(t)?0:1,terms.every(x=>d.hay.includes(x))?0:1,i,d]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]).map(x=>x[3]);}
+  $("count").textContent=rows.length+"件"+(rows.length!==DATA.length?"（全"+DATA.length+"件中）":"");
+  const ul=$("list");ul.innerHTML="";
+  if(!rows.length){ul.innerHTML='<li class="empty gutter">該当する製品がありません。<br>品番は一部だけでも検索できます（例：1557、801、GW）。</li>';return;}
+  let last=null;const frag=document.createDocumentFragment();
+  const grouped=!terms.length;
+  rows.forEach(d=>{
+    if(grouped&&d.cat!==last){const g=document.createElement("li");g.className="grp gutter";g.textContent=d.cat;frag.append(g);last=d.cat;}
+    const li=document.createElement("li");li.className="row gutter";
+    li.innerHTML=`<button type="button" class="thumb" aria-label="${esc(d.c)} の画像を拡大"><img loading="lazy" src="${d.img}" alt=""></button>
+      <div class="info">
+        <div class="codeline"><span class="code">${hl(d.c,1)}</span>${d.r?'<span class="rec">おすすめ</span>':""}${d.su?'<span class="su">単回使用</span>':""}<label class="pick"><input type="checkbox" class="pk" ${picked.includes(d.c)?"checked":""}>比較</label></div>
+        <div class="name">${hl(d.n,1)}</div>
+        ${d.use.length||d.grit?`<div class="utags">${d.grit?`<span class="utag" style="display:inline-flex;align-items:center;gap:4px"><span class="dot" style="background:${gritColor(d.grit)};width:10px;height:10px"></span>${esc(d.grit)}</span>`:""}${d.use.map(u=>`<span class="utag">${esc(u)}</span>`).join("")}</div>`:""}
+        ${d.sp.hd?`<div class="meta"><span>ヘッド径 ${d.sp.hd}mm</span><span>作業部長 ${d.sp.wl}mm</span><span>全長 ${d.sp.tl}mm</span></div>`:""}
+        ${d.iso?`<div class="meta"><span>ISO ${hlIso(d.iso)}</span></div>`:""}
+        ${d.rpm?`<div class="meta rpm"><span>許容回転数 ${esc(d.rpm)}</span></div>`:""}
+        <div class="meta"><span>${esc(d.sh)}：${esc(d.shn)}</span><span>カタログ p.${d.pg}</span></div>
+        ${guideHit(d,terms)}
+        ${d.note?`<div class="note">${esc(d.note)}</div>`:""}
+        <div class="bottom"><div class="price">${yen(d.p)}<small>円（税抜）</small></div>
+        </div>
+        <div class="actions"><button type="button" class="jump">カタログ p.${d.pg} を開く</button><button type="button" class="more" aria-expanded="${openDet.has(d.c)}">詳細 ${openDet.has(d.c)?"▲":"▼"}</button></div>
+        <div class="detail" ${openDet.has(d.c)?"":"hidden"}>
+          <div class="drow"><span class="dv"><span class="dk">JANコード</span>${hl(d.jan,1)}</span><button type="button" class="copy" data-d="jan">コピー</button></div>
+          <div class="drow"><span class="dv"><span class="dk">GTINコード</span>${hl(d.gtin,1)}</span><button type="button" class="copy" data-d="gtin">コピー</button></div>
+          <div class="drow"><span class="dv"><span class="dk">医療機器届出番号</span>${esc(d.todoke)}<small>販売名：${esc(d.hanbai)}</small><small>一般医療機器（クラスⅠ）</small></span><button type="button" class="copy" data-d="todoke">コピー</button></div>
+          ${d.pc?`<div class="drow blk"><div class="dv"><div class="dk">構造</div>${d.pc}<div class="sm">${d.pc[0]=="2"?"刃部とシャンクの2部品構造":"刃部とシャンクが一体の1部品構造"}</div><div class="sm">（社内資料）</div></div></div>`:""}<div class="drow blk"><div class="dv"><div class="dk">納品状態</div>未滅菌${d.su?"（単回使用）":""}${d.su?`<div class="sm">使用前に滅菌すること（社内資料）</div><div class="sm">蒸気滅菌：</div><div class="sm">クラスN/S 121℃ 30分／</div><div class="sm">クラスB 132℃ 4分・134℃ 3分</div><div class="sm">（乾燥30分以上）</div><div class="sm">1回使用したら廃棄</div><div class="sm">（再使用禁止・添付文書記載）</div>`:`<div class="sm">使用前に洗浄・滅菌すること（添付文書記載）</div><div class="sm">蒸気滅菌：</div><div class="sm">クラスN/S 121℃ 30分／</div><div class="sm">クラスB 132℃ 4分・134℃ 3分</div><div class="sm">（乾燥30分以上）</div>`}<div class="sm">乾燥時間は、インスツルメントの</div><div class="sm">容量や性質によっても異なります。</div></div></div>
+          ${guideHTML(d)}
+          ${shankHTML(d)}
+        </div>
+        <div class="copies actions"><button type="button" class="copy" data-k="c">コード</button><button type="button" class="copy" data-k="n">品名</button><button type="button" class="copy" data-k="p">価格</button><button type="button" class="copy" data-k="all">3つまとめて</button></div>
+      </div>`;
+    li.querySelector(".thumb").onclick=()=>openViewer(d);
+    const priceTxt=d.p==null?"価格未掲載":yen(d.p)+"円";
+    const C={c:[d.c,"コードをコピーしました"],n:[d.n,"品名をコピーしました"],p:[priceTxt,"価格をコピーしました"],all:[`${d.c}\t${d.n}\t${priceTxt}`,"コード・品名・価格をコピーしました"]};
+    li.querySelectorAll(".copy[data-k]").forEach(b=>b.onclick=()=>copy(C[b.dataset.k][0],C[b.dataset.k][1]));
+    const DL={jan:"JANコード",gtin:"GTINコード",todoke:"届出番号"};
+    li.querySelectorAll(".copy[data-d]").forEach(b=>b.onclick=()=>copy(d[b.dataset.d],DL[b.dataset.d]+"をコピーしました"));
+    li.querySelector(".more").onclick=e=>{const b=e.currentTarget,box=li.querySelector(".detail"),op=box.hidden;box.hidden=!op;b.setAttribute("aria-expanded",op);b.textContent="詳細 "+(op?"▲":"▼");op?openDet.add(d.c):openDet.delete(d.c);};
+    li.querySelector(".jump").onclick=()=>openCat(d.pg+1,d);
+    if(picked.includes(d.c))li.classList.add("picked");
+    li.querySelector(".pk").onchange=e=>{
+      if(e.target.checked){if(picked.length>=4){e.target.checked=false;toast("比較は4件までです");return;}picked.push(d.c);li.classList.add("picked");}
+      else{picked=picked.filter(x=>x!==d.c);li.classList.remove("picked");}
+      updBar();};
+    frag.append(li);
+  });
+  ul.append(frag);
+}
+function openViewer(d){$("vimg").src=d.img;$("vcode").textContent=d.c;$("vname").textContent=d.n+"　"+yen(d.p)+"円";$("viewer").hidden=false;$("vclose").focus();}
+function closeViewer(){$("viewer").hidden=true;}
+let picked=[];
+try{picked=JSON.parse(localStorage.getItem("ssw-picked")||"[]").filter(c=>DATA.some(d=>d.c===c)).slice(0,4);}catch(e){}
+function updBar(){
+  try{localStorage.setItem("ssw-picked",JSON.stringify(picked));}catch(e){}
+  $("cmpn").textContent=picked.length;$("cmpbar").hidden=!picked.length;
+  document.body.classList.toggle("cmp-on",picked.length>0);
+  $("cmpgo").disabled=picked.length<2;
+}
+$("cmpclear").onclick=()=>{picked=[];updBar();render();};
+$("cmpgo").onclick=()=>{drawCmp();$("cmpv").hidden=false;$("cmpclose").focus();};
+$("cmpclose").onclick=()=>{$("cmpv").hidden=true;render();};
+const ROWS=[
+ ["画像",d=>`<div class="cimg"><img src="${d.img}" alt=""></div>`,null],
+ ["コード",d=>`<span class="code">${esc(d.c)}</span>${d.r?' <span class="rec">おすすめ</span>':""}`,d=>d.c],
+ ["品名",d=>esc(d.n),d=>d.n],
+ ["製品群",d=>esc(d.g),d=>d.g],
+ ["形状",d=>esc(d.shape||"—"),d=>d.shape||"—"],
+ ["サイズ",d=>esc(d.sz||"—"),d=>d.sz||"—"],
+ ["粒度",d=>d.grit?`<span style="display:inline-flex;align-items:center;gap:6px"><span class="dot" style="background:${gritColor(d.grit)}"></span>${esc(d.grit)}</span>`:"—",d=>d.grit||"—"],
+ ["用途",d=>esc(d.use.join("、")||"—"),d=>d.use.join("、")],
+ ["シャンク",d=>`${esc(d.sh)}<div class="sub">${esc(d.shn)}</div>`,d=>d.sh],
+ ["入数",d=>esc(d.qty||"—"),d=>d.qty||"—"],
+ ["構造",d=>d.pc||'<span class="sub">—</span>',d=>d.pc||"—"],
+ ["納品状態",d=>"未滅菌",d=>"未滅菌"],
+ ["使用回数",d=>d.su?'<b style="color:#b3261e">単回使用</b>':'<span class="sub">—</span>',d=>d.su?"単回使用":"—"],
+ ["ISO番号",d=>d.iso?`<span class="num">${esc(d.iso)}</span>`:'<span class="sub">—</span>',d=>d.iso||"—"],
+ ["許容回転数",d=>d.rpm?esc(d.rpm).replace("／","<br>"):'<span class="sub">—</span>',d=>d.rpm||"—"],
+ ["ヘッド径",null,d=>d.sp.hd,"hd"],
+ ["作業部長",null,d=>d.sp.wl,"wl"],
+ ["全長",null,d=>d.sp.tl,"tl"],
+ ["標準価格",null,null,"price"],
+ ["1本あたり",null,null,"unit"],
+ ["形状ガイド",d=>GUIDE[d.gk]?esc(GUIDE[d.gk].t):'<span class="sub">—</span>',d=>GUIDE[d.gk]?GUIDE[d.gk].t:"—"],
+ ["形状の特徴",d=>GUIDE[d.gk]?`<div class="sub" style="font-size:12.5px;line-height:1.55">${esc(GUIDE[d.gk].f)}</div>`:'<span class="sub">—</span>',d=>GUIDE[d.gk]?GUIDE[d.gk].f:"—"],
+ ["主な用途（ガイド）",d=>GUIDE[d.gk]?`<ul style="margin:0;padding-left:1.1em;font-size:12.5px;line-height:1.55">${GUIDE[d.gk].u.map(u=>`<li>${esc(u)}</li>`).join("")}</ul>`:'<span class="sub">—</span>',d=>GUIDE[d.gk]?GUIDE[d.gk].u.join("／"):"—"],
+ ["JAN",d=>`<span class="num">${esc(d.jan)}</span>`,d=>d.jan],
+ ["GTIN",d=>`<span class="num">${esc(d.gtin)}</span>`,d=>d.gtin],
+ ["届出番号",d=>`<span class="num">${esc(d.todoke)}</span><div class="sub">${esc(d.hanbai)}</div>`,d=>d.todoke],
+ ["カタログ",d=>`<button type="button" class="jump" data-c="${esc(d.c)}">p.${d.pg} を開く</button>`,d=>"p."+d.pg],
+ ["",d=>`<button type="button" class="rm" data-c="${esc(d.c)}">比較から外す</button>`,null],
+];
+const qn=d=>{const m=(d.qty||"").match(/\d+/);return m?+m[0]:null;};
+const unit=d=>d.p!=null&&qn(d)?Math.round(d.p/qn(d)):null;
+function numCells(items,get){
+  const vals=items.map(get);const ok=vals.filter(v=>v!=null&&!isNaN(v));
+  const min=ok.length?Math.min(...ok):null;
+  return vals.map(v=>{
+    if(v==null||isNaN(v))return '<span class="sub">—</span>';
+    let h=`<span class="big">${v.toLocaleString("ja-JP")}円</span>`;
+    if(ok.length>1){h+=v===min?'<div><span class="tag">最安</span></div>':`<div class="sub">最安より +${(v-min).toLocaleString("ja-JP")}円</div>`;}
+    return h;});
+}
+function drawCmp(){
+  const items=picked.map(c=>DATA.find(d=>d.c===c));
+  let h='<table class="ct"><tbody>';
+  ROWS.forEach(([label,fn,key,kind])=>{
+    let cells,ks=null;
+    if(kind==="price"){cells=numCells(items,d=>d.p);ks=items.map(d=>d.p);}
+    else if(kind==="unit"){cells=numCells(items,unit);ks=items.map(unit);}
+    else if(kind){cells=items.map(d=>d.sp[kind]?`<span class="num">${d.sp[kind]} mm</span>`:'<span class="sub">—</span>');ks=items.map(key);}
+    else{cells=items.map(fn);ks=key?items.map(key):null;}
+    const same=ks&&items.length>1&&ks.every(v=>String(v)===String(ks[0]));
+    h+=`<tr class="${same?"same":""}"><th scope="row">${label}</th>${cells.map(c=>`<td>${c}</td>`).join("")}</tr>`;
+  });
+  $("cmptable").innerHTML=h+"</tbody></table>";
+  $("cmptable").querySelectorAll(".jump").forEach(b=>b.onclick=()=>{const d=DATA.find(x=>x.c===b.dataset.c);openCat(d.pg+1,d);});
+  $("cmptable").querySelectorAll(".rm").forEach(b=>b.onclick=()=>{picked=picked.filter(x=>x!==b.dataset.c);updBar();if(picked.length<2){$("cmpv").hidden=true;render();}else drawCmp();});
+}
+$("cmpcopy").onclick=()=>{
+  const items=picked.map(c=>DATA.find(d=>d.c===c));
+  const L=[["項目",...items.map(d=>d.c)],["品名",...items.map(d=>d.n)],["形状",...items.map(d=>d.shape||"—")],["用途",...items.map(d=>d.use.join("、")||"—")],["粒度",...items.map(d=>d.grit||"—")],["シャンク",...items.map(d=>d.sh)],["入数",...items.map(d=>d.qty||"—")],["構造",...items.map(d=>d.pc||"—")],["納品状態",...items.map(d=>"未滅菌")],["使用回数",...items.map(d=>d.su?"単回使用":"—")],["ISO番号",...items.map(d=>d.iso||"—")],["許容回転数",...items.map(d=>d.rpm||"—")],
+    ["ヘッド径(mm)",...items.map(d=>d.sp.hd||"—")],["作業部長(mm)",...items.map(d=>d.sp.wl||"—")],["全長(mm)",...items.map(d=>d.sp.tl||"—")],
+    ["標準価格(円)",...items.map(d=>d.p==null?"—":d.p.toLocaleString("ja-JP"))],["1本あたり(円)",...items.map(d=>unit(d)==null?"—":unit(d).toLocaleString("ja-JP"))],["形状ガイド",...items.map(d=>GUIDE[d.gk]?GUIDE[d.gk].t:"—")],["形状の特徴",...items.map(d=>GUIDE[d.gk]?GUIDE[d.gk].f:"—")],["主な用途（ガイド）",...items.map(d=>GUIDE[d.gk]?GUIDE[d.gk].u.join("／"):"—")],["JAN",...items.map(d=>d.jan)],["GTIN",...items.map(d=>d.gtin)],["届出番号",...items.map(d=>d.todoke)],["カタログ",...items.map(d=>"p."+d.pg)]];
+  copy(L.map(r=>r.join("\t")).join("\n"),"比較表をコピーしました");
+};
+// ---- 用途・グリット sheet ----
+let draft={use:[],grit:[],shp:[]};
+function drawFrow(){
+  const n=state.use.length+state.grit.length+state.shp.length;$("fbn").textContent=n;$("fbn").hidden=!n;
+  $("fallclr").disabled=!(state.cat||state.sh||state.use.length||state.grit.length||state.shp.length||state.q);
+  const fr=$("frow");fr.querySelectorAll(".fpill").forEach(x=>x.remove());
+  state.shp.forEach(k=>{const S=SHAPES.find(x=>x.k===k);const b=document.createElement("button");b.type="button";b.className="fpill";b.innerHTML=`${SHP_ICON(S.i)}${esc(S.t)}<span class="x">×</span>`;b.setAttribute("aria-label",S.t+" を解除");b.onclick=()=>{state.shp=state.shp.filter(x=>x!==k);render();};fr.append(b);});
+  state.use.forEach(u=>{const b=document.createElement("button");b.type="button";b.className="fpill";b.innerHTML=`${esc(u)}<span class="x">×</span>`;b.setAttribute("aria-label",u+" を解除");b.onclick=()=>{state.use=state.use.filter(x=>x!==u);render();};fr.append(b);});
+  state.grit.forEach(g=>{const b=document.createElement("button");b.type="button";b.className="fpill";b.innerHTML=`<span class="dot" style="background:${gritColor(g)}"></span>${esc(g)}<span class="x">×</span>`;b.setAttribute("aria-label",g+" を解除");b.onclick=()=>{state.grit=state.grit.filter(x=>x!==g);render();};fr.append(b);});
+}
+function drawSheet(){
+  const base=d=>(!state.cat||d.cat===state.cat)&&(!state.sh||d.sh===state.sh);
+  $("ucloud").innerHTML=USES.map(u=>{const n=DATA.filter(d=>base(d)&&d.use.includes(u)).length;
+    return `<button type="button" class="uchip" data-u="${esc(u)}" aria-pressed="${draft.use.includes(u)}">${esc(u)}<small>${n}</small></button>`;}).join("");
+  $("glist").innerHTML=GRITS.map(g=>`<button type="button" class="gopt" data-g="${g.k}" aria-pressed="${draft.grit.includes(g.k)}"><span class="dot" style="background:${g.c}"></span><span><b>${g.k}</b><span class="d">${g.iso}　${esc(g.u)}<br>${g.rpm}</span></span></button>`).join("");
+  $("slist").innerHTML=SHAPES.map(S=>{const n=DATA.filter(d=>base(d)&&d.sg===S.k).length;
+    return `<button type="button" class="sopt" data-s="${S.k}" aria-pressed="${draft.shp.includes(S.k)}" ${n||draft.shp.includes(S.k)?"":"disabled"}>${SHP_ICON(S.i)}<span class="st2"><b>${esc(S.t)}</b><small>${esc(S.d)}・${n}品番</small></span></button>`;}).join("");
+  $("slist").querySelectorAll(".sopt").forEach(b=>b.onclick=()=>{const k=b.dataset.s;draft.shp=draft.shp.includes(k)?draft.shp.filter(x=>x!==k):draft.shp.concat(k);drawSheet();});
+  $("ucloud").querySelectorAll(".uchip").forEach(b=>b.onclick=()=>{const u=b.dataset.u;draft.use=draft.use.includes(u)?draft.use.filter(x=>x!==u):draft.use.concat(u);drawSheet();});
+  $("glist").querySelectorAll(".gopt").forEach(b=>b.onclick=()=>{const g=b.dataset.g;draft.grit=draft.grit.includes(g)?draft.grit.filter(x=>x!==g):draft.grit.concat(g);drawSheet();});
+  const terms=state.q.split(/\s+/).map(norm).filter(Boolean);
+  const n=DATA.filter(d=>base(d)&&passF(d,draft)&&matchQ(d,terms)).length;
+  $("fgo").textContent=n+"件を表示";$("fgo").disabled=!n;
+}
+$("fallclr").onclick=()=>{state.cat="";state.sh="";state.use=[];state.grit=[];state.shp=[];state.q="";
+  const q=$("q");q.value="";$("qclr").hidden=true;$("sug").hidden=true;clearTimeout(deb);
+  drawChips();render();window.scrollTo(0,0);toast("選択をすべて解除しました");};
+$("fopen").onclick=()=>{draft={use:state.use.slice(),grit:state.grit.slice(),shp:state.shp.slice()};drawSheet();$("sheet").hidden=false;$("fgo").focus();};
+$("fclose").onclick=()=>{$("sheet").hidden=true;};
+$("fclear").onclick=()=>{draft={use:[],grit:[],shp:[]};drawSheet();};
+$("fgo").onclick=()=>{state.use=draft.use.slice();state.grit=draft.grit.slice();state.shp=draft.shp.slice();$("sheet").hidden=true;render();window.scrollTo(0,0);};
+document.querySelectorAll(".sec>button.sh").forEach(b=>b.onclick=()=>{const p=$(b.dataset.t);p.hidden=!p.hidden;b.querySelector(".pm").textContent=p.hidden?"＋":"−";});
+const NPAGES=20;const cat={p:1,z:1,d:null};
+function plabel(p){return p===1?"表紙":"p."+(p-1);}
+function drawCat(scrollToHit){
+  $("cimg").src="cat/p"+String(cat.p).padStart(2,"0")+".jpg";
+  $("cpno").textContent=plabel(cat.p);
+  $("cprev").disabled=cat.p<=1;$("cnext").disabled=cat.p>=NPAGES;
+  const body=$("cbody");const w=Math.min(body.clientWidth-8,900)*cat.z;
+  $("cpage").style.width=w+"px";
+  const h=$("chit");const d=cat.d;
+  if(d&&d.box&&cat.p===d.pg+1){const[x0,y0,x1,y1]=d.box;Object.assign(h.style,{left:x0*100+"%",top:y0*100+"%",width:(x1-x0)*100+"%",height:(y1-y0)*100+"%"});h.hidden=false;
+    $("cname").textContent=d.c+"　"+d.n;
+    if(scrollToHit){const ph=w*842/595;requestAnimationFrame(()=>{body.scrollTop=Math.max(0,y0*ph-body.clientHeight/2);body.scrollLeft=Math.max(0,x0*w-body.clientWidth/2);});}
+  }else{h.hidden=true;$("cname").textContent=d?d.c+"　"+d.n:"";}
+}
+function openCat(p,d){cat.p=p;cat.d=d;cat.z=window.innerWidth<700?2:1;$("cat").hidden=false;drawCat(true);$("cclose").focus();}
+$("cprev").onclick=()=>{if(cat.p>1){cat.p--;drawCat(false);$("cbody").scrollTop=0;}};
+$("cnext").onclick=()=>{if(cat.p<NPAGES){cat.p++;drawCat(false);$("cbody").scrollTop=0;}};
+$("czin").onclick=()=>{cat.z=Math.min(3,cat.z+0.5);drawCat(true);};
+$("czout").onclick=()=>{cat.z=Math.max(1,cat.z-0.5);drawCat(true);};
+$("cclose").onclick=()=>{$("cat").hidden=true;};
+window.addEventListener("resize",()=>{if(!$("cat").hidden)drawCat(false);});
+$("vclose").onclick=closeViewer;
+$("viewer").onclick=e=>{if(e.target.id==="viewer")closeViewer();};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("viewer").hidden)closeViewer();else if(!$("cat").hidden)$("cat").hidden=true;else if(!$("cmpv").hidden)$("cmpclose").click();}if(!$("cat").hidden){if(e.key==="ArrowLeft")$("cprev").click();if(e.key==="ArrowRight")$("cnext").click();}});
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1600);}
+function copy(text,msg){
+  const fallback=()=>{const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand("copy");}catch(e){}ta.remove();toast(ok?msg:"コピーできませんでした");};
+  try{navigator.clipboard.writeText(text).then(()=>toast(msg),fallback);}catch(e){fallback();}
+}
+// ---- search suggestions ----
+const SUGS=(()=>{const out=[],seen=new Set();
+  const add=(kind,text,sub,extra)=>{const k=kind+"|"+text;if(!text||seen.has(k))return;seen.add(k);out.push(Object.assign({kind,text,sub,h:norm(text)},extra||{}));};
+  DATA.forEach(d=>add("品番",d.c,d.n,{img:d.img,price:d.p}));
+  const cnt=(f)=>DATA.filter(f).length;
+  const shapes=new Set(),sizes=new Map(),cats=new Set();
+  DATA.forEach(d=>{if(d.shape)shapes.add(d.shape);if(d.sz)sizes.set(d.sz,(sizes.get(d.sz)||[]).concat(d));cats.add(d.g);});
+  sizes.forEach((list,sz)=>add("サイズ",sz,list[0].shape?list[0].shape+"　"+list.length+"品番":list.length+"品番",{img:list[0].img}));
+  shapes.forEach(sh=>add("形状",sh,cnt(d=>d.shape===sh)+"品番"));
+  cats.forEach(g=>add("製品群",g,cnt(d=>d.g===g)+"品番"));
+  ["ミディアム","ファイン","コース"].forEach(g=>{const n=cnt(d=>d.grit===g);if(n)add("粒度",g,n+"品番");});
+  SHANKS.forEach(sh=>add("シャンク",sh,(DATA.find(d=>d.sh===sh)||{}).shn+"　"+cnt(d=>d.sh===sh)+"品番"));
+  const gt=new Map(),gu=new Map();
+  DATA.forEach(d=>{const g=GUIDE[d.gk];if(!g)return;gt.set(g.t,(gt.get(g.t)||0)+1);g.u.forEach(u=>{const k=u.replace(/（[^）]*記載[^）]*）/g,"").trim();gu.set(k,(gu.get(k)||0)+1);});});
+  gt.forEach((n,k)=>add("形状ガイド",k,n+"品番"));
+  gu.forEach((n,k)=>add("ガイド用途",k,n+"品番"));
+  USES.forEach(u=>add("用途",u,DATA.filter(d=>d.use.includes(u)).length+"品番"));
+  DATA.forEach(d=>{if(d.iso)add("ISO",d.iso,d.c+"　"+d.n,{img:d.img,isoOf:d.c});});
+  add("その他","おすすめ","カタログの★印");
+  return out;})();
+let sugList=[],sugOn=-1;
+function mark(text,raw){const t=norm(raw);if(!t)return esc(text);
+  // highlight by matching on the raw (case-insensitive) string when possible
+  const i=text.toLowerCase().indexOf(raw.trim().toLowerCase());
+  if(i<0)return esc(text);return esc(text.slice(0,i))+"<b>"+esc(text.slice(i,i+raw.trim().length))+"</b>"+esc(text.slice(i+raw.trim().length));}
+function showSug(){
+  const raw=$("q").value,t=norm(raw),ul=$("sug");
+  if(!t){ul.hidden=true;return;}
+  const scored=[];
+  SUGS.forEach(s=>{let sc=-1;
+    if(s.h===t)sc=0;else if(s.h.startsWith(t))sc=1;else if(s.h.includes(t))sc=3;
+    else if(s.kind==="品番"&&norm(s.sub).includes(t))sc=5;
+    if(sc<0)return;
+    if(s.kind!=="品番")sc-=0.5; // categories slightly ahead of single codes at the same level
+    scored.push([sc,s.h.length,s]);});
+  scored.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  sugList=scored.slice(0,10).map(x=>x[2]);sugOn=-1;
+  if(!sugList.length||(sugList.length===1&&sugList[0].h===t)){ul.hidden=true;return;}
+  ul.innerHTML=sugList.map((s,i)=>`<li role="option" data-i="${i}">${s.img?`<span class="sth"><img src="${s.img}" alt=""></span>`:`<span class="sic">⌕</span>`}<span class="st"><span class="s1 ${s.kind==="品番"?"mono":""}">${mark(s.text,raw)}</span><span class="s2">${esc(s.sub||"")}${s.kind==="品番"&&s.price!=null?"　"+s.price.toLocaleString("ja-JP")+"円":""}</span></span><span class="sk">${s.kind}</span></li>`).join("");
+  ul.hidden=false;ul.scrollTop=0;
+}
+function pickSug(i){const s=sugList[i];if(!s)return;
+  const q=$("q");$("sug").hidden=true;clearTimeout(deb);
+  if(s.kind==="シャンク"||s.kind==="製品群"||s.kind==="用途"||s.kind==="粒度"){
+    if(s.kind==="シャンク")state.sh=s.text;
+    else if(s.kind==="用途"){if(!state.use.includes(s.text))state.use.push(s.text);}
+    else if(s.kind==="粒度"){if(!state.grit.includes(s.text))state.grit.push(s.text);}
+    else state.cat=(DATA.find(d=>d.g===s.text)||{}).cat||"";
+    q.value="";state.q="";$("qclr").hidden=true;drawChips();toast(s.text+" で絞り込みました");
+  }else{q.value=s.text;$("qclr").hidden=false;state.q=s.text;}
+  render();q.blur();$("fold").hidden=true;
+  window.scrollTo(0,0);}
+$("sug").addEventListener("pointerdown",e=>e.preventDefault());
+$("sug").addEventListener("click",e=>{const li=e.target.closest("li");if(li)pickSug(+li.dataset.i);});
+$("q").addEventListener("focus",showSug);
+// keep suggestions open when the keyboard closes (✓ button); hide them only on a tap outside the search box
+document.addEventListener("pointerdown",e=>{const ul=$("sug");if(ul.hidden)return;
+  if(e.target.closest(".search .box")||e.target.closest("#fold"))return;ul.hidden=true;},true);
+$("q").addEventListener("keydown",e=>{const ul=$("sug");if(ul.hidden)return;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sugOn=(sugOn+(e.key==="ArrowDown"?1:-1)+sugList.length)%sugList.length;
+    ul.querySelectorAll("li").forEach((li,i)=>li.classList.toggle("on",i===sugOn));ul.children[sugOn].scrollIntoView({block:"nearest"});}
+  else if(e.key==="Enter"&&sugOn>=0){e.preventDefault();e.stopImmediatePropagation();pickSug(sugOn);}
+  else if(e.key==="Escape"){ul.hidden=true;}});
+let deb;$("q").addEventListener("input",e=>{showSug();$("qclr").hidden=!e.target.value;clearTimeout(deb);deb=setTimeout(()=>{state.q=e.target.value;render();},120);});
+$("qclr").addEventListener("pointerdown",e=>e.preventDefault());
+$("qclr").onclick=()=>{const q=$("q");q.value="";$("qclr").hidden=true;$("sug").hidden=true;state.q="";render();q.focus();};
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("q").blur();}});
+function placeFold(){const vv=window.visualViewport;const f=$("fold");if(!vv){f.style.bottom="12px";return;}
+  const kb=Math.max(0,window.innerHeight-(vv.height+vv.offsetTop));f.style.bottom=(kb+8)+"px";}
+$("q").addEventListener("focus",()=>{$("fold").hidden=false;placeFold();});
+$("q").addEventListener("blur",()=>{setTimeout(()=>{if(document.activeElement!==$("q"))$("fold").hidden=true;},150);});
+$("fold").addEventListener("pointerdown",e=>e.preventDefault());
+$("fold").onclick=()=>{$("q").blur();$("fold").hidden=true;};
+if(window.visualViewport){visualViewport.addEventListener("resize",placeFold);visualViewport.addEventListener("scroll",placeFold);}
+drawChips();render();updBar();
+</script>
