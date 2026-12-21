@@ -122,7 +122,7 @@ for x in out:
     if x['cat'] not in cats: cats.append(x['cat'])
 tpl=open(base+'/work/page.html').read()
 html=tpl.replace('__DATA__',json.dumps(out,ensure_ascii=False,separators=(',',':'))).replace('__CATS__',json.dumps(cats,ensure_ascii=False))
-open(base+'/site/ssw-search.html','w').write(html)
+os.makedirs(base+'/site',exist_ok=True); open(base+'/site/ssw-search.html','w').write(html)
 print('nobox',[x['c'] for x in out if not x['box']])
 os.makedirs(base+'/site/img',exist_ok=True)
 for x in set(x['img'] for x in out): shutil.copy(base+'/work/'+x, base+'/site/'+x)

@@ -21,6 +21,7 @@
 
 ```bash
 cp -r ../img work/img
+mkdir -p site && cp -r ../cat site/cat
 python3 work/build.py "$PWD"
 python3 work/pwa.py "$PWD/site" ..
 python3 work/offline.py "$PWD/site" "SSW製品検索_オフライン版.html"
