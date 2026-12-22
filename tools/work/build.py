@@ -114,7 +114,7 @@ for o in m:
     if su: kw=kw+' 単回使用 再使用禁止 ディスポ'
     if pc: kw=kw+' '+pc+' '+pc[:4]
     WLFIX={'FG855016':'6.0','FG855S016':'6.0','FG877K012':'6.0','FG877K014':'6.0','18164':'4.2','18162':'1.3','18163':'1.7','18161':'8.0','FG835014':'4.0','FG845010':'4.0','FG845014':'4.0','FG846016':'6.0','FG847018':'8.0','FG848016':'10.0','FG848018':'10.0','FG850012':'10.0','FG850F012':'10.0','FG850014':'10.0','FG850016':'10.0','FG850018':'10.0','FG850F018':'10.0','FG850021':'10.0','FG856018':'8.0','FG856F018':'8.0','FG856021':'8.0','FG858014':'8.0','FG858016':'8.0','FG858F016':'8.0','FG862F012':'8.0','FG862014':'8.0'}
-    img={'17707':'p5_023_1156.jpg','17708':'p5_024_1157.jpg','17709':'p5_025_1158.jpg'}.get(o['code'],img)
+    img={'17707':'p5_023_1156.jpg','17708':'p5_024_1157.jpg','17709':'p5_025_1158.jpg','15020':'p5_026_1556.jpg','15021':'p5_027_1557.jpg','FG830012':'p17_830012.jpg'}.get(o['code'],img)
     if o['code'] in WLFIX: o['spec']=dict(o.get('spec',{}),wl=WLFIX[o['code']])
     out.append(dict(pc=pc,su=su,rpm=rpm,**det,gk=gk,sg=sg,iso=o.get('iso',''),use=U,c=o['code'],n=name,cat=cat,sh=o['shank'],shn=SH.get(o['shank'],''),p=o['price'],pg=o['page']-1,img='img/'+img,r=rec,note=note,kw=kw,sz=size,g=g,shape=(shape+(' '+o['sub'] if o['sub'] else '')).strip(),grit=o['grit'],qty=qty,sp=o.get('spec',{}),box=locate(o['code'],o['page'])))
 cats=[]
