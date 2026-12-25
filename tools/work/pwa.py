@@ -45,21 +45,10 @@ if("serviceWorker" in navigator){
 s = head + s.replace('<div class="wrap">', '</head><body>\n<div class="wrap">', 1) + '\n' + reg + '</body></html>\n'
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(s)
 
-# icons
-def icon(size, path):
-    im = Image.new('RGB', (size, size), '#0b6fb0')
-    d = ImageDraw.Draw(im)
-    f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', int(size * 0.30))
-    t = 'SSW'
-    w = d.textlength(t, font=f)
-    d.text(((size - w) / 2, size * 0.24), t, font=f, fill='white')
-    # simple bur: shank + tapered head
-    y = size * 0.70; h = size * 0.055
-    d.rounded_rectangle([size * 0.46, y - h / 2, size * 0.84, y + h / 2], radius=h / 2, fill='#cfe3f2')
-    d.polygon([(size * 0.16, y - h * 0.25), (size * 0.47, y - h * 1.6), (size * 0.47, y + h * 1.6), (size * 0.16, y + h * 0.25)], fill='white')
-    im.save(os.path.join(out, path))
+# icons: the SS White mark, traced from the logo image (tools/work/icons/)
+here = os.path.dirname(os.path.abspath(__file__))
 for n in (180, 192, 512):
-    icon(n, f'icon-{n}.png')
+    shutil.copy(os.path.join(here, 'icons', f'icon-{n}.png'), os.path.join(out, f'icon-{n}.png'))
 
 manifest = {
     "name": "SSホワイト 製品検索", "short_name": "SSW検索", "lang": "ja",
